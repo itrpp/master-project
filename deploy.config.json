@@ -1,6 +1,6 @@
 {
   "target": "win32-x64",
-  "smokePath": "/",
+  "smokePath": "/login",
   "pm2Name": "master-project",
   "port": 3020,
   "buildEnv": {

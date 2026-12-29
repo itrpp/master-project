@@ -1,10 +1,7 @@
 import mysql from "mysql2/promise";
 import type { ServiceConnectionResult, ServiceTargetId } from "@/types/connections";
 
-export type MySQLProfileKey =
-  | "mysql_main"
-  | "mysql_inventory"
-  | "mysql_gotowin";
+export type MySQLProfileKey = "mysql_main" | "mysql_inventory";
 
 interface MySQLTargetSpec {
   id: MySQLProfileKey;
@@ -53,22 +50,6 @@ export function getMySQLTargetSpecs(): MySQLTargetSpec[] {
         "DB_HOST",
         "DB_USER",
         "DB_PASSWORD",
-      ],
-    },
-    {
-      id: "mysql_gotowin",
-      name: "MySQL — GOTOWIN HR / Backoffice (GOTOWIN_DB_*)",
-      host: (process.env.GOTOWIN_DB_HOST || "").trim(),
-      port: envInt(process.env.GOTOWIN_DB_PORT, 3306),
-      user: (process.env.GOTOWIN_DB_USER || "").trim(),
-      password: process.env.GOTOWIN_DB_PASSWORD ?? "",
-      database: (process.env.GOTOWIN_DB_NAME || "").trim(),
-      envKeys: [
-        "GOTOWIN_DB_HOST",
-        "GOTOWIN_DB_PORT",
-        "GOTOWIN_DB_USER",
-        "GOTOWIN_DB_PASSWORD",
-        "GOTOWIN_DB_NAME",
       ],
     },
   ];

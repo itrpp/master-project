@@ -1,7 +1,7 @@
-import type { NextApiRequest, NextApiResponse } from "next";
+import { withAuth } from "@/lib/auth/guard";
 import { appBuildId, appName, appVersion } from "@/lib/version";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default withAuth((req, res) => {
   if (req.method !== "GET") {
     res.setHeader("Allow", ["GET"]);
     return res.status(405).json({ success: false, error: "Method not allowed" });
@@ -17,4 +17,4 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       buildId: appBuildId,
     },
   });
-}
+});

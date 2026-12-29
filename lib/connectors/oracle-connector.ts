@@ -1,14 +1,25 @@
+import { existsSync } from "fs";
 import { platform } from "os";
 import { resolve } from "path";
 import oracledb from "oracledb";
 import type { ServiceConnectionResult } from "@/types/connections";
 
 interface OracleState {
-  isThickInitialized: boolean;
+  /** true = พยายาม init thick แล้ว (สำเร็จหรือล้มเหลว) */
+  thickAttempted: boolean;
+  thickReady: boolean;
+  thickError: string | null;
+  mode: "thick" | "thin" | "unknown";
 }
 
 const g = globalThis as typeof globalThis & { __masterOracleState?: OracleState };
-const state: OracleState = g.__masterOracleState ?? { isThickInitialized: false };
+const state: OracleState =
+  g.__masterOracleState ?? {
+    thickAttempted: false,
+    thickReady: false,
+    thickError: null,
+    mode: "unknown",
+  };
 g.__masterOracleState = state;
 
 function normalizeEnvPath(value: string): string {
@@ -29,12 +40,34 @@ function getOracleClientLibPath(): string {
   return resolve(process.cwd(), "InstantClient", folder);
 }
 
-function ensureThickMode(): void {
-  if (state.isThickInitialized) return;
-  if (oracledb.initOracleClient) {
-    const libDir = getOracleClientLibPath();
+/**
+ * พยายามใช้ Thick Mode ถ้ามี Instant Client
+ * ถ้า path ไม่มีหรือ init ไม่สำเร็จ → ใช้ Thin Mode ต่อ (ไม่ throw ทิ้ง)
+ */
+function ensureOracleClient(): void {
+  if (state.thickAttempted) return;
+  state.thickAttempted = true;
+
+  const forceThin = /^(1|true|yes)$/i.test(process.env.ORACLE_THIN_MODE || "");
+  if (forceThin || !oracledb.initOracleClient) {
+    state.mode = "thin";
+    return;
+  }
+
+  const libDir = getOracleClientLibPath();
+  if (!existsSync(libDir)) {
+    state.mode = "thin";
+    state.thickError = `ไม่พบ Instant Client ที่ ${libDir} — ใช้ Thin Mode`;
+    return;
+  }
+
+  try {
     oracledb.initOracleClient({ libDir });
-    state.isThickInitialized = true;
+    state.thickReady = true;
+    state.mode = "thick";
+  } catch (err) {
+    state.mode = "thin";
+    state.thickError = err instanceof Error ? err.message : String(err);
   }
 }
 
@@ -93,7 +126,7 @@ export async function testOracleConnection(): Promise<ServiceConnectionResult> {
 
   let connection: oracledb.Connection | null = null;
   try {
-    ensureThickMode();
+    ensureOracleClient();
     oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 
     connection = await oracledb.getConnection({
@@ -127,21 +160,29 @@ export async function testOracleConnection(): Promise<ServiceConnectionResult> {
       SYSDATE_STR?: string;
     };
 
+    const modeNote = state.mode === "thick" ? "Thick" : "Thin";
+    const thickHint =
+      state.mode === "thin" && state.thickError ? ` | Note: ${state.thickError}` : "";
+
     return {
       ...base,
       ok: true,
       latencyMs: Date.now() - start,
       serverVersion: connection.oracleServerVersionString || "Oracle Server",
-      details: `User: ${row.INSTANCE_USER ?? cfg.user} | Schema: ${row.CURRENT_SCHEMA ?? cfg.schema} | Server Time: ${row.SYSDATE_STR ?? "-"}`,
+      details: `Mode: ${modeNote} | User: ${row.INSTANCE_USER ?? cfg.user} | Schema: ${row.CURRENT_SCHEMA ?? cfg.schema} | Server Time: ${row.SYSDATE_STR ?? "-"}${thickHint}`,
       checkedAt: new Date().toISOString(),
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    const modeHint =
+      state.mode === "thin"
+        ? " (Thin Mode — ตั้ง ORACLE_CLIENT_LIB_PATH ให้ชี้ Instant Client ถ้าต้องการ Thick)"
+        : "";
     return {
       ...base,
       ok: false,
       latencyMs: Date.now() - start,
-      error: message,
+      error: `${message}${modeHint}`,
       checkedAt: new Date().toISOString(),
     };
   } finally {

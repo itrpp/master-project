@@ -1,4 +1,4 @@
-import type { NextApiRequest, NextApiResponse } from "next";
+import { withAuth } from "@/lib/auth/guard";
 import {
   ALL_SERVICE_TARGETS,
   testAllServiceConnections,
@@ -6,7 +6,7 @@ import {
 } from "@/lib/connectors";
 import type { ServiceTargetId } from "@/types/connections";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default withAuth(async (req, res) => {
   if (req.method !== "GET" && req.method !== "POST") {
     res.setHeader("Allow", ["GET", "POST"]);
     return res.status(405).json({ success: false, error: "Method not allowed" });
@@ -56,4 +56,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       error: message,
     });
   }
-}
+});

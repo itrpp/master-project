@@ -2,6 +2,7 @@
 const nextConfig = {
   output: "standalone",
   reactStrictMode: true,
+  poweredByHeader: false,
   serverExternalPackages: ["oracledb", "mysql2"],
   turbopack: {},
   async headers() {
@@ -22,6 +23,9 @@ const nextConfig = {
             key: "Cache-Control",
             value: "no-cache, no-store, must-revalidate",
           },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "same-origin" },
         ],
       },
     ];

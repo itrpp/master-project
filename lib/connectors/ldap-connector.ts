@@ -22,6 +22,13 @@ export function getLdapConfig() {
   return { url, host, port, baseDN, bindDN, bindPassword };
 }
 
+/** LDAP_TLS_VERIFY=true = ตรวจใบรับรองของ AD (CA ภายในให้ชี้ผ่าน NODE_EXTRA_CA_CERTS) */
+export function getLdapTlsOptions() {
+  return {
+    rejectUnauthorized: (process.env.LDAP_TLS_VERIFY || "").trim().toLowerCase() === "true",
+  };
+}
+
 export async function testLdapConnection(): Promise<ServiceConnectionResult> {
   const start = Date.now();
   const cfg = getLdapConfig();
@@ -52,9 +59,7 @@ export async function testLdapConnection(): Promise<ServiceConnectionResult> {
     url: cfg.url,
     timeout: 8000,
     connectTimeout: 8000,
-    tlsOptions: {
-      rejectUnauthorized: false,
-    },
+    tlsOptions: getLdapTlsOptions(),
   });
 
   try {

@@ -45,14 +45,6 @@ const INITIAL_TARGETS: Array<{
     role: "คลังพัสดุและครุภัณฑ์",
   },
   {
-    id: "mysql_gotowin",
-    name: "MySQL — GOTOWIN HR",
-    shortName: "MySQL GOTOWIN",
-    category: "database",
-    engine: "MySQL / MariaDB",
-    role: "บุคลากรและงานบริหาร",
-  },
-  {
     id: "ldap",
     name: "Active Directory / LDAP",
     shortName: "AD / LDAP",
@@ -198,6 +190,13 @@ const COMMAND_GROUPS = [
   },
 ];
 
+/** fetch ที่พากลับไปหน้า login เมื่อ session หมดอายุ */
+async function authFetch(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status === 401) window.location.assign("/login");
+  return res;
+}
+
 function AppleCodeCard({
   label,
   code,
@@ -289,7 +288,7 @@ export default function MasterTemplateApplePage() {
   const runAllTests = useCallback(async () => {
     setTestingAll(true);
     try {
-      const res = await fetch("/api/system/connections", {
+      const res = await authFetch("/api/system/connections", {
         method: "GET",
         cache: "no-store",
       });
@@ -316,7 +315,7 @@ export default function MasterTemplateApplePage() {
   const runSingleTest = useCallback(async (targetId: ServiceTargetId) => {
     setTestingSingle((prev) => ({ ...prev, [targetId]: true }));
     try {
-      const res = await fetch(`/api/system/connections?target=${encodeURIComponent(targetId)}`, {
+      const res = await authFetch(`/api/system/connections?target=${encodeURIComponent(targetId)}`, {
         method: "GET",
         cache: "no-store",
       });
@@ -345,7 +344,7 @@ export default function MasterTemplateApplePage() {
     setSendingMail(true);
     setMailResult(null);
     try {
-      const res = await fetch("/api/system/test-email", {
+      const res = await authFetch("/api/system/test-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -389,6 +388,11 @@ export default function MasterTemplateApplePage() {
     } finally {
       setSendingMail(false);
     }
+  };
+
+  const handleLogout = async () => {
+    const res = await authFetch("/api/auth/logout", { method: "POST" });
+    if (res.ok) window.location.assign("/login");
   };
 
   const resultList = INITIAL_TARGETS.map((t) => results[t.id]).filter(Boolean);
@@ -528,6 +532,14 @@ export default function MasterTemplateApplePage() {
               className="inline-flex items-center gap-1 rounded-full bg-[#0071e3] px-3.5 py-1 text-xs font-semibold text-white transition hover:bg-[#0077ed] disabled:opacity-50 cursor-pointer"
             >
               {testingAll ? "กำลังตรวจ..." : "เช็คสถานะ"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex shrink-0 items-center rounded-full border border-[#d2d2d7] bg-white px-3 py-1 text-xs font-semibold text-[#1d1d1f] transition hover:bg-[#f5f5f7] cursor-pointer"
+            >
+              ออกจากระบบ
             </button>
           </div>
         </header>
@@ -701,7 +713,7 @@ export default function MasterTemplateApplePage() {
                   {activeMenu === "commands" &&
                     "คำสั่งมาตรฐานทั้งหมดของโปรเจกต์ ตั้งแต่รัน Local (Port 3020), ตรวจโค้ด, Build Standalone และรัน PM2 บน Server"}
                   {activeMenu === "connections" &&
-                    "ตรวจสอบการเชื่อมต่อฐานข้อมูล Oracle HIS, MySQL 3 โปรไฟล์, Active Directory (LDAP) และทดสอบส่งอีเมล SMTP"}
+                    "ตรวจสอบการเชื่อมต่อฐานข้อมูล Oracle HIS, MySQL 2 โปรไฟล์, Active Directory (LDAP) และทดสอบส่งอีเมล SMTP"}
                 </p>
               </div>
 
@@ -836,7 +848,7 @@ export default function MasterTemplateApplePage() {
                     <div className="rounded-xl border border-[#d2d2d7] bg-white p-3">
                       <p className="font-mono font-bold text-[#0071e3]">lib/connectors/</p>
                       <p className="mt-1 text-[#515154]">
-                        ตัวเชื่อมต่อ Oracle, MySQL 3 ระบบ, LDAP และ SMTP
+                        ตัวเชื่อมต่อ Oracle, MySQL 2 ระบบ, LDAP และ SMTP
                       </p>
                     </div>
                     <div className="rounded-xl border border-[#d2d2d7] bg-white p-3">
@@ -909,7 +921,7 @@ export default function MasterTemplateApplePage() {
                   </div>
                 </div>
 
-                {/* 3-Column Full-Width Cards for 6 Services */}
+                {/* 3-Column Full-Width Service Cards */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {INITIAL_TARGETS.map((item) => {
                     const res = results[item.id];

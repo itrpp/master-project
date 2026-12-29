@@ -2,7 +2,6 @@ export type ServiceTargetId =
   | "oracle"
   | "mysql_main"
   | "mysql_inventory"
-  | "mysql_gotowin"
   | "ldap"
   | "smtp";
 

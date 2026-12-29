@@ -8,7 +8,6 @@ export const ALL_SERVICE_TARGETS: ServiceTargetId[] = [
   "oracle",
   "mysql_main",
   "mysql_inventory",
-  "mysql_gotowin",
   "ldap",
   "smtp",
 ];
@@ -21,7 +20,6 @@ export async function testSingleServiceConnection(
       return testOracleConnection();
     case "mysql_main":
     case "mysql_inventory":
-    case "mysql_gotowin":
       return testMySQLTarget(target);
     case "ldap":
       return testLdapConnection();

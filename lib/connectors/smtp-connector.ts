@@ -103,6 +103,14 @@ export async function testSmtpConnection(): Promise<ServiceConnectionResult> {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export async function sendTestEmail(params: {
   to: string;
   subject?: string;
@@ -119,7 +127,8 @@ export async function sendTestEmail(params: {
     "นี่คืออีเมลทดสอบจากระบบ Master Project Template เพื่อยืนยันว่าการตั้งค่า SMTP ใน .env.local สามารถเชื่อมต่อและส่งอีเมลได้ตามปกติ";
 
   try {
-    if (!to || !to.includes("@")) {
+    // ผู้รับได้ครั้งละ 1 ที่อยู่เท่านั้น
+    if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+$/.test(to)) {
       throw new Error("กรุณาระบุอีเมลผู้รับ (To) ให้ถูกต้อง");
     }
 
@@ -131,12 +140,12 @@ export async function sendTestEmail(params: {
       html: `
         <div style="font-family: 'Sarabun', 'Prompt', sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
           <h2 style="color: #0f172a; margin-top: 0;">Master Project — ทดสอบการส่งอีเมลสำเร็จ</h2>
-          <p style="color: #334155; line-height: 1.6;">${message.replace(/\n/g, "<br/>")}</p>
+          <p style="color: #334155; line-height: 1.6;">${escapeHtml(message).replace(/\n/g, "<br/>")}</p>
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
           <table style="width: 100%; font-size: 13px; color: #64748b;">
             <tr><td><strong>SMTP Host:</strong></td><td>${cfg.host}:${cfg.port} (secure=${String(cfg.secure)})</td></tr>
             <tr><td><strong>Sender (From):</strong></td><td>${cfg.from}</td></tr>
-            <tr><td><strong>Recipient (To):</strong></td><td>${to}</td></tr>
+            <tr><td><strong>Recipient (To):</strong></td><td>${escapeHtml(to)}</td></tr>
             <tr><td><strong>Timestamp:</strong></td><td>${new Date().toLocaleString("th-TH")}</td></tr>
           </table>
         </div>
